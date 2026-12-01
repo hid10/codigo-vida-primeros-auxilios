@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Código Vida: Emergencia en Acción</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --accent: #0f766e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    header.topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      color: #ffffff;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ef4444;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    main.content {
+      padding: 24px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .mode-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .mode-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .mode-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 10px;
+    }
+
+    .tag-teal {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .timer-box {
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+    }
+
+    .timer-box.urgent {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .scene-panel {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 18px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 640px) {
+      .scene-panel {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+    }
+
+    .vitals-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .vital-chip {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      color: #334155;
+    }
+
+    .question-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 14px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #f0f9ff;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .fill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .fill-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-size: 0.98rem;
+    }
+
+    .fill-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border-left: 4px solid var(--primary);
+      background: #f8fafc;
+    }
+
+    .feedback-box.ok {
+      border-left-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .feedback-box.bad {
+      border-left-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .footer-actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stat-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+
+    .review-item.ok {
+      border-left: 4px solid var(--success);
+    }
+
+    .review-item.bad {
+      border-left: 4px solid var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">+</div>
+        <div>
+          <h1>Código Vida: Emergencia en Acción</h1>
+          <p>Simulador interactivo de primeros auxilios</p>
+        </div>
+      </div>
+      <div class="hud">
+        <div class="hud-pill" id="hud-score">Puntos: 0</div>
+        <div class="hud-pill" id="hud-lives">Vidas: ♥♥♥</div>
+        <div class="hud-pill" id="hud-streak">Racha: 0</div>
+        <button class="btn btn-ghost" id="btn-sound" type="button" aria-pressed="true">Sonido: ON</button>
+        <button class="btn btn-ghost" id="btn-home" type="button">Menú</button>
+      </div>
+    </header>
+
+    <main class="content" id="app-content"></main>
+  </div>
+
+  <script>
+    const state = {
+      mode: null,
+      index: 0,
+      score: 0,
+      lives: 3,
+      streak: 0,
+      maxStreak: 0,
+      correctCount: 0,
+      answered: false,
+      timeLeft: 25,
+      timerId: null,
+      soundOn: true,
+      history: []
+    };
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === "ok") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === "bad") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (_) {}
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function renderSceneIllustration(sceneType) {
+      const icons = {
+        rcp: `<circle cx="95" cy="58" r="18" fill="#fde68a" stroke="#92400e" stroke-width="2.5"/><path d="M55 102 Q95 82 135 102" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/><path d="M95 76 L95 96" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/><circle cx="95" cy="54" r="2.5" fill="#0f172a"/><path d="M89 65 Q95 61 101 65" fill="none" stroke="#0f172a" stroke-width="2"/>`,
+        bleeding: `<rect x="48" y="42" width="94" height="54" rx="14" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><path d="M95 52 C86 66, 84 76, 95 84 C106 76, 104 66, 95 52 Z" fill="#ef4444"/><rect x="64" y="64" width="62" height="10" rx="5" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>`,
+        burn: `<circle cx="95" cy="68" r="28" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/><path d="M95 48 C82 62, 80 78, 95 86 C110 78, 108 62, 95 48 Z" fill="#fb923c"/><circle cx="95" cy="70" r="8" fill="#fef08a"/>`,
+        choking: `<circle cx="95" cy="54" r="17" fill="#fde68a" stroke="#92400e" stroke-width="2.5"/><path d="M62 104 L128 104 L118 76 L72 76 Z" fill="#a5f3fc" stroke="#0e7490" stroke-width="2.5"/><path d="M78 72 L88 64 M112 72 L102 64" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>`,
+        recovery: `<ellipse cx="95" cy="72" rx="44" ry="20" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/><circle cx="128" cy="64" r="13" fill="#fde68a" stroke="#92400e" stroke-width="2"/><path d="M60 72 L92 60" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>`,
+        fall: `<path d="M40 96 L150 96" stroke="#64748b" stroke-width="4" stroke-linecap="round"/><path d="M95 32 L95 82" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="6 4"/><polygon points="87,78 103,78 95,90" fill="#f59e0b"/>`,
+        seizure: `<rect x="44" y="38" width="102" height="62" rx="14" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.5"/><path d="M58 70 L78 54 L94 84 L112 56 L132 70" fill="none" stroke="#ca8a04" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+        object: `<rect x="46" y="42" width="98" height="54" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/><line x1="65" y1="82" x2="125" y2="56" stroke="#b45309" stroke-width="5" stroke-linecap="round"/><circle cx="125" cy="56" r="4" fill="#ef4444"/>`
+      };
+      const svgBody = icons[sceneType] || icons.rcp;
+      return `<svg viewBox="0 0 190 120" width="100%" height="120" role="img" aria-label="Ilustración de escenario">${svgBody}</svg>`;
+    }
+
+    const guardiaCases = [
+      {
+        scene: "rcp",
+        badge: "Paro cardiorrespiratorio",
+        vitals: ["Conciencia: No responde", "Respiración: Ausente / Boqueo", "Entorno: Seguro"],
+        prompt: "Encuentras a un adulto tendido en el suelo. Tras comprobar que el lugar es seguro, no responde al sacudirlo suavemente y no respira con normalidad. ¿Qué haces primero?",
+        options: [
+          "Activar el servicio de emergencias (llamar o pedir ayuda con un DEA) e iniciar compresiones torácicas de RCP",
+          "Darle agua fresca y elevarle las piernas durante 5 minutos",
+          "Esperar 10 minutos a ver si recupera el aliento por sí solo"
+        ],
+        correct: 0,
+        explanation: "La cadena de supervivencia exige activar emergencias de inmediato e iniciar RCP de alta calidad ante ausencia de respiración normal."
+      },
+      {
+        scene: "bleeding",
+        badge: "Hemorragia externa",
+        vitals: ["Sangrado: Abundante en antebrazo", "Piel: Pálida y fría", "Conciencia: Alerta"],
+        prompt: "Un compañero sufre un corte profundo en el antebrazo con sangrado abundante. ¿Cuál es la primera medida para controlar la hemorragia?",
+        options: [
+          "Aplicar presión directa firme sobre la herida con gasa o un paño limpio",
+          "Lavar con alcohol puro y dejar la herida destapada",
+          "Colocar hielo directo sobre la herida abierta"
+        ],
+        correct: 0,
+        explanation: "La presión directa firme con un apósito o tela limpia es la medida inicial clave para frenar el sangrado."
+      },
+      {
+        scene: "burn",
+        badge: "Quemadura térmica leve",
+        vitals: ["Zona: Dorso de la mano", "Aspecto: Enrojecida sin herida abierta", "Dolor: Moderado"],
+        prompt: "Al retirar una olla caliente, alguien se produce una quemadura leve en el dorso de la mano. ¿Qué acción es correcta?",
+        options: [
+          "Untar manteca, aceite o pasta dental para calmar el ardor",
+          "Enfriar la zona con agua corriente fresca durante varios minutos",
+          "Pinchar de inmediato cualquier ampolla que se forme"
+        ],
+        correct: 1,
+        explanation: "El agua corriente fresca enfría el tejido y alivia el dolor; los remedios caseros y reventar ampollas aumentan el riesgo de infección."
+      },
+      {
+        scene: "choking",
+        badge: "Obstrucción de vía aérea",
+        vitals: ["Vía aérea: Obstrucción grave", "Habla/Tos: Incapaz de hablar ni toser", "Estado: Consciente"],
+        prompt: "Durante el almuerzo, un adulto se lleva las manos al cuello, no puede hablar ni toser con fuerza y está consciente. ¿Cómo actúas?",
+        options: [
+          "Aplicar compresiones abdominales (maniobra de Heimlich) y palmadas interescapulares según protocolo",
+          "Meter los dedos a ciegas en la boca para intentar sacar el alimento",
+          "Hacerle beber agua rápidamente para que pase el trozo"
+        ],
+        correct: 0,
+        explanation: "En obstrucción grave en adultos conscientes se aplican las maniobras de desobstrucción; introducir dedos a ciegas puede empujar el objeto más adentro."
+      },
+      {
+        scene: "recovery",
+        badge: "Inconsciencia con respiración",
+        vitals: ["Conciencia: Inconsciente", "Respiración: Presente y normal", "Trauma: Sin sospecha de trauma grave"],
+        prompt: "Una persona inconsciente respira con normalidad y no hay indicios de trauma grave que lo contraindiquen. ¿Qué postura debes darle mientras llega ayuda?",
+        options: [
+          "Dejarla boca arriba con las piernas levantadas",
+          "Colocarla en posición lateral de seguridad (recuperación)",
+          "Sentarla erguida en una silla sin respaldo"
+        ],
+        correct: 1,
+        explanation: "La posición lateral de seguridad protege la vía aérea si la persona vomita o acumula secreciones."
+      },
+      {
+        scene: "fall",
+        badge: "Caída de altura",
+        vitals: ["Mecanismo: Caída desde escalera", "Dolor: Espalda y cadera", "Riesgo inmediato: Ninguno"],
+        prompt: "Una persona cae desde una escalera de 3 metros. Está consciente, le duele la espalda y no hay peligro inmediato en el lugar. ¿Qué corresponde hacer?",
+        options: [
+          "No moverla innecesariamente, mantenerla tranquila y activar emergencias",
+          "Levantarla de los brazos para sentarla en un banco cercano",
+          "Arrastrarla a otro ambiente aunque no exista peligro"
+        ],
+        correct: 0,
+        explanation: "Ante caídas de altura existe riesgo de lesión vertebral o fracturas; solo se moviliza si hay peligro vital inminente."
+      },
+      {
+        scene: "seizure",
+        badge: "Crisis convulsiva",
+        vitals: ["Actividad: Movimientos tónico-clónicos", "Entorno: Piso duro con objetos cerca", "Duración: En curso"],
+        prompt: "Presencias una crisis convulsiva en la vía pública. ¿Cuál es la conducta segura durante el episodio?",
+        options: [
+          "Sujetar con fuerza sus extremidades y meter algo en la boca",
+          "Retirar objetos peligrosos cercanos, proteger su cabeza y no sujetarla ni poner objetos en su boca",
+          "Echarle agua fría en el rostro para detener la convulsión"
+        ],
+        correct: 1,
+        explanation: "Durante una convulsión se protege el entorno y la cabeza; sujetarla o introducir objetos en la boca provoca lesiones o fracturas dentales."
+      },
+      {
+        scene: "object",
+        badge: "Objeto incrustado",
+        vitals: ["Lesión: Objeto clavado en pierna", "Sangrado: Moderado", "Objeto: Firmemente incrustado"],
+        prompt: "Una persona tiene un objeto punzante clavado en la pierna. ¿Qué debes hacer?",
+        options: [
+          "Tirar rápido para extraerlo y limpiar de inmediato",
+          "No extraerlo en el lugar, estabilizarlo con apósitos alrededor y buscar atención médica",
+          "Golpear el objeto para que se suelte"
+        ],
+        correct: 1,
+        explanation: "Un objeto incrustado puede estar taponando un vaso sanguíneo; retirarlo en el lugar puede desencadenar una hemorragia grave."
+      }
+    ];
+
+    const relampagoQuestions = [
+      {
+        type: "mc",
+        prompt: "1. Ante una persona inconsciente que no respira con normalidad, ¿cuál es la acción prioritaria tras asegurar la escena?",
+        options: ["Darle agua y abanicarla", "Activar emergencias e iniciar RCP", "Sentarla inclinada atrás"],
+        answer: 1,
+        explanation: "Se asegura la escena, se llama a emergencias y se inicia RCP si no respira con normalidad."
+      },
+      {
+        type: "mc",
+        prompt: "2. ¿Cómo se controla inicialmente una hemorragia externa abundante en una extremidad?",
+        options: ["Presión directa firme con gasa o paño limpio", "Lavar con alcohol y dejar al aire", "Hielo directo sobre la herida"],
+        answer: 0,
+        explanation: "La presión directa firme es la primera medida para frenar el sangrado externo."
+      },
+      {
+        type: "mc",
+        prompt: "3. ¿Qué hacer primero ante una quemadura térmica leve?",
+        options: ["Aplicar manteca o pasta dental", "Enfriar con agua corriente fresca varios minutos", "Reventar las ampollas"],
+        answer: 1,
+        explanation: "El agua corriente fresca enfría la zona y alivia el dolor sin contaminar la piel."
+      },
+      {
+        type: "mc",
+        prompt: "4. Adulto consciente con obstrucción grave de vía aérea que no puede hablar ni toser:",
+        options: ["Maniobras de desobstrucción indicadas (compresiones/palmadas)", "Meter dedos a ciegas en la garganta", "Hacerlo beber líquidos rápido"],
+        answer: 0,
+        explanation: "Se aplican las maniobras de desobstrucción para adultos conscientes; evitar dedos a ciegas."
+      },
+      {
+        type: "mc",
+        prompt: "5. Postura recomendada para persona inconsciente que respira con normalidad sin trauma grave:",
+        options: ["Boca arriba con piernas elevadas", "Posición lateral de seguridad", "Sentada sin respaldo"],
+        answer: 1,
+        explanation: "La posición lateral de seguridad mantiene permeable la vía aérea."
+      },
+      {
+        type: "tf",
+        prompt: "6. [V/F] Es seguro mover o arrastrar de inmediato a alguien tras una caída de altura si está consciente y no hay peligro.",
+        options: ["Verdadero", "Falso"],
+        answer: 1,
+        explanation: "Falso: no se debe mover innecesariamente ante posible lesión de columna o fracturas."
+      },
+      {
+        type: "tf",
+        prompt: "7. [V/F] Durante una convulsión conviene sujetar con fuerza y poner objetos en la boca.",
+        options: ["Verdadero", "Falso"],
+        answer: 1,
+        explanation: "Falso: no se debe sujetar a la persona ni introducir objetos en su boca."
+      },
+      {
+        type: "tf",
+        prompt: "8. [V/F] Los guantes descartables ayudan a prevenir el contacto con fluidos corporales.",
+        options: ["Verdadero", "Falso"],
+        answer: 0,
+        explanation: "Verdadero: son una barrera básica de bioseguridad."
+      },
+      {
+        type: "tf",
+        prompt: "9. [V/F] Si un objeto está clavado profundamente, conviene extraerlo tirando rápido.",
+        options: ["Verdadero", "Falso"],
+        answer: 1,
+        explanation: "Falso: los objetos incrustados profundos no se extraen en el lugar."
+      },
+      {
+        type: "tf",
+        prompt: "10. [V/F] La regla PAS significa Proteger, Avisar y Socorrer.",
+        options: ["Verdadero", "Falso"],
+        answer: 0,
+        explanation: "Verdadero: PAS corresponde a Proteger, Avisar y Socorrer."
+      },
+      {
+        type: "fill",
+        prompt: "11. Completa: Las siglas RCP corresponden a Reanimación _______________.",
+        accepted: ["cardiopulmonar"],
+        displayAnswer: "cardiopulmonar",
+        explanation: "RCP significa Reanimación Cardiopulmonar."
+      },
+      {
+        type: "fill",
+        prompt: "12. Completa: El dispositivo portátil que analiza el ritmo cardíaco y puede dar una descarga se llama _______________.",
+        accepted: ["dea", "desfibrilador externo automatico", "desfibrilador"],
+        displayAnswer: "DEA (desfibrilador externo automático)",
+        explanation: "El DEA guía la reanimación y administra descarga si está indicada."
+      },
+      {
+        type: "fill",
+        prompt: "13. Completa: Ante un sangrado nasal leve, la persona debe inclinarse ligeramente hacia _______________ (adelante/atrás).",
+        accepted: ["adelante"],
+        displayAnswer: "adelante",
+        explanation: "Inclinarse ligeramente hacia adelante evita que la sangre baje por la garganta."
+      },
+      {
+        type: "fill",
+        prompt: "14. Completa: Una fractura con hueso roto pero piel intacta se llama fractura _______________.",
+        accepted: ["cerrada"],
+        displayAnswer: "cerrada",
+        explanation: "La fractura cerrada no presenta herida abierta sobre la fractura."
+      },
+      {
+        type: "fill",
+        prompt: "15. Completa: Para la inflamación en una extremidad lesionada se usan compresas _______________ (frías/calientes).",
+        accepted: ["frias", "frio"],
+        displayAnswer: "frías",
+        explanation: "Las compresas frías (sin contacto directo con hielo) ayudan a reducir la inflamación."
+      }
+    ];
+
+    function clearTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function updateHud() {
+      document.getElementById("hud-score").textContent = `Puntos: ${state.score}`;
+      const hearts = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
+      document.getElementById("hud-lives").textContent = `Vidas: ${hearts}`;
+      document.getElementById("hud-streak").textContent = `Racha: ${state.streak}`;
+      const soundBtn = document.getElementById("btn-sound");
+      soundBtn.textContent = `Sonido: ${state.soundOn ? "ON" : "OFF"}`;
+      soundBtn.setAttribute("aria-pressed", String(state.soundOn));
+    }
+
+    function startMode(mode) {
+      clearTimer();
+      state.mode = mode;
+      state.index = 0;
+      state.score = 0;
+      state.lives = 3;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.correctCount = 0;
+      state.history = [];
+      updateHud();
+      playTone("click");
+      renderCurrentQuestion();
+    }
+
+    function renderMenu() {
+      clearTimer();
+      state.mode = null;
+      updateHud();
+      document.getElementById("app-content").innerHTML = `
+        <div>
+          <span class="tag">Entrenamiento interactivo</span>
+          <h2 style="margin: 0 0 8px;">¿Cómo quieres practicar hoy?</h2>
+          <p style="margin: 0; color: var(--muted);">
+            Elige un modo de juego para repasar protocolos básicos de primeros auxilios con retroalimentación inmediata.
+          </p>
+        </div>
+
+        <div class="menu-grid">
+          <div class="mode-card">
+            <div>
+              <span class="tag">8 escenarios clínicos</span>
+              <h2>Modo Guardia</h2>
+              <p>
+                Resuelve casos prácticos con signos vitales y escena visual antes de que se agote el tiempo. Cuentas con 3 vidas.
+              </p>
+            </div>
+            <button class="btn btn-primary" type="button" onclick="startMode('guardia')">
+              Iniciar Modo Guardia
+            </button>
+          </div>
+
+          <div class="mode-card">
+            <div>
+              <span class="tag tag-teal">15 retos rápidos</span>
+              <h2>Desafío Relámpago</h2>
+              <p>
+                Pon a prueba opción múltiple, verdadero/falso y completación con rachas de puntos y bitácora final de repaso.
+              </p>
+            </div>
+            <button class="btn btn-primary" type="button" onclick="startMode('relampago')">
+              Iniciar Desafío Relámpago
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function startQuestionTimer(onExpire) {
+      clearTimer();
+      state.timeLeft = 25;
+      const timerEl = document.getElementById("q-timer");
+      if (timerEl) {
+        timerEl.textContent = `Tiempo: ${state.timeLeft}s`;
+        timerEl.classList.remove("urgent");
+      }
+
+      state.timerId = setInterval(() => {
+        state.timeLeft--;
+        const el = document.getElementById("q-timer");
+        if (el) {
+          el.textContent = `Tiempo: ${Math.max(0, state.timeLeft)}s`;
+          if (state.timeLeft <= 6) el.classList.add("urgent");
+        }
+        if (state.timeLeft <= 0) {
+          clearTimer();
+          if (!state.answered) {
+            onExpire();
+          }
+        }
+      }, 1000);
+    }
+
+    function recordResult(label, isCorrect, explanation, expectedText) {
+      state.answered = true;
+      if (isCorrect) {
+        state.correctCount++;
+        state.streak++;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        const bonus = state.streak >= 3 ? 50 : 0;
+        const timeBonus = Math.max(0, state.timeLeft) * 2;
+        state.score += 100 + bonus + timeBonus;
+        playTone("ok");
+      } else {
+        state.streak = 0;
+        state.lives = Math.max(0, state.lives - 1);
+        playTone("bad");
+      }
+      updateHud();
+      state.history.push({ label, isCorrect, explanation, expectedText });
+    }
+
+    function renderCurrentQuestion() {
+      state.answered = false;
+      const items = state.mode === "guardia" ? guardiaCases : relampagoQuestions;
+      if (state.index >= items.length || state.lives <= 0) {
+        renderSummary();
+        return;
+      }
+
+      const item = items[state.index];
+      const progressPct = Math.round((state.index / items.length) * 100);
+      const container = document.getElementById("app-content");
+
+      if (state.mode === "guardia") {
+        container.innerHTML = `
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${progressPct}%"></div></div>
+          <div class="stage-header">
+            <span class="tag">${item.badge} · Caso ${state.index + 1} de ${items.length}</span>
+            <span class="timer-box" id="q-timer">Tiempo: 25s</span>
+          </div>
+
+          <div class="scene-panel">
+            <div>${renderSceneIllustration(item.scene)}</div>
+            <div>
+              <p class="question-title" style="margin-bottom: 8px;">${item.prompt}</p>
+              <div class="vitals-list">
+                ${item.vitals.map(v => `<span class="vital-chip">${v}</span>`).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="options-list" id="options-container">
+            ${item.options.map((opt, idx) => `
+              <button class="option-btn" type="button" onclick="handleGuardiaChoice(${idx})">${opt}</button>
+            `).join("")}
+          </div>
+
+          <div id="feedback-area"></div>
+          <div class="footer-actions" id="footer-area"></div>
+        `;
+
+        startQuestionTimer(() => handleGuardiaChoice(-1));
+      } else {
+        const isFill = item.type === "fill";
+        container.innerHTML = `
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${progressPct}%"></div></div>
+          <div class="stage-header">
+            <span class="tag tag-teal">Reto ${state.index + 1} de ${items.length}</span>
+            <span class="timer-box" id="q-timer">Tiempo: 25s</span>
+          </div>
+
+          <p class="question-title">${item.prompt}</p>
+
+          ${isFill ? `
+            <div class="fill-group">
+              <input type="text" id="fill-answer" class="fill-input" placeholder="Escribe tu respuesta aquí..." autocomplete="off" />
+              <button class="btn btn-primary" type="button" id="btn-check-fill" onclick="handleFillChoice()">Comprobar</button>
+            </div>
+          ` : `
+            <div class="options-list" id="options-container">
+              ${item.options.map((opt, idx) => `
+                <button class="option-btn" type="button" onclick="handleRelampagoChoice(${idx})">${opt}</button>
+              `).join("")}
+            </div>
+          `}
+
+          <div id="feedback-area"></div>
+          <div class="footer-actions" id="footer-area"></div>
+        `;
+
+        if (isFill) {
+          const input = document.getElementById("fill-answer");
+          input.focus();
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !state.answered) {
+              handleFillChoice();
+            }
+          });
+        }
+
+        startQuestionTimer(() => {
+          if (isFill) handleFillChoice(true);
+          else handleRelampagoChoice(-1);
+        });
+      }
+    }
+
+    function showFeedbackAndNext(isCorrect, titleText, explanation, expectedText) {
+      const fbArea = document.getElementById("feedback-area");
+      fbArea.innerHTML = `
+        <div class="feedback-box ${isCorrect ? "ok" : "bad"}">
+          <strong>${titleText}</strong>
+          <p style="margin: 6px 0 0;">${explanation}</p>
+          ${!isCorrect && expectedText ? `<p style="margin: 6px 0 0; font-size: 0.9rem;"><strong>Respuesta esperada:</strong> ${expectedText}</p>` : ""}
+        </div>
+      `;
+
+      const items = state.mode === "guardia" ? guardiaCases : relampagoQuestions;
+      const isLast = state.index + 1 >= items.length || state.lives <= 0;
+      document.getElementById("footer-area").innerHTML = `
+        <span style="font-size: 0.88rem; color: var(--muted);">
+          ${isCorrect ? "Buen criterio en la escena." : "Revisa el protocolo para afianzar el concepto."}
+        </span>
+        <button class="btn btn-primary" type="button" onclick="nextStep()">
+          ${isLast ? "Ver resultado final" : "Siguiente"}
+        </button>
+      `;
+    }
+
+    function handleGuardiaChoice(selectedIdx) {
+      if (state.answered) return;
+      clearTimer();
+      const item = guardiaCases[state.index];
+      const buttons = document.querySelectorAll("#options-container .option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === item.correct) btn.classList.add("correct");
+        else if (idx === selectedIdx) btn.classList.add("wrong");
+      });
+
+      const isCorrect = selectedIdx === item.correct;
+      const titleText = selectedIdx === -1
+        ? "¡Tiempo agotado!"
+        : (isCorrect ? "¡Decisión acertada!" : "Decisión a corregir");
+      recordResult(item.prompt, isCorrect, item.explanation, item.options[item.correct]);
+      showFeedbackAndNext(isCorrect, titleText, item.explanation, item.options[item.correct]);
+    }
+
+    function handleRelampagoChoice(selectedIdx) {
+      if (state.answered) return;
+      clearTimer();
+      const item = relampagoQuestions[state.index];
+      const buttons = document.querySelectorAll("#options-container .option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === item.answer) btn.classList.add("correct");
+        else if (idx === selectedIdx) btn.classList.add("wrong");
+      });
+
+      const isCorrect = selectedIdx === item.answer;
+      const titleText = selectedIdx === -1
+        ? "¡Tiempo agotado!"
+        : (isCorrect ? "¡Correcto!" : "Incorrecto");
+      recordResult(item.prompt, isCorrect, item.explanation, item.options[item.answer]);
+      showFeedbackAndNext(isCorrect, titleText, item.explanation, item.options[item.answer]);
+    }
+
+    function handleFillChoice(timedOut = false) {
+      if (state.answered) return;
+      clearTimer();
+      const item = relampagoQuestions[state.index];
+      const input = document.getElementById("fill-answer");
+      const checkBtn = document.getElementById("btn-check-fill");
+      const userNorm = normalizeText(input.value);
+      const acceptedNorm = item.accepted.map(normalizeText);
+      const isCorrect = !timedOut && acceptedNorm.includes(userNorm);
+
+      input.disabled = true;
+      if (checkBtn) checkBtn.disabled = true;
+
+      const titleText = timedOut
+        ? "¡Tiempo agotado!"
+        : (isCorrect ? "¡Respuesta correcta!" : "Revisa la palabra clave");
+      recordResult(item.prompt, isCorrect, item.explanation, item.displayAnswer);
+      showFeedbackAndNext(isCorrect, titleText, item.explanation, item.displayAnswer);
+    }
+
+    function nextStep() {
+      playTone("click");
+      state.index++;
+      renderCurrentQuestion();
+    }
+
+    function renderSummary() {
+      clearTimer();
+      const totalAnswered = state.history.length || 1;
+      const accuracy = Math.round((state.correctCount / totalAnswered) * 100);
+      const reasonEnd = state.lives <= 0 ? "Te quedaste sin vidas, pero puedes repasar cada caso." : "¡Completaste la ronda!";
+
+      document.getElementById("app-content").innerHTML = `
+        <span class="tag">Resumen de sesión</span>
+        <h2 style="margin: 0 0 6px;">${reasonEnd}</h2>
+        <p style="margin: 0; color: var(--muted);">
+          Aquí tienes tu desempeño y la bitácora de retroalimentación.
+        </p>
+
+        <div class="summary-stats">
+          <div class="stat-card">
+            <div class="stat-value">${state.score}</div>
+            <div class="stat-label">Puntaje total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${state.correctCount}/${state.history.length}</div>
+            <div class="stat-label">Aciertos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${accuracy}%</div>
+            <div class="stat-label">Precisión</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${state.maxStreak}</div>
+            <div class="stat-label">Mejor racha</div>
+          </div>
+        </div>
+
+        <div class="footer-actions" style="justify-content: flex-start; margin-bottom: 20px;">
+          <button class="btn btn-primary" type="button" onclick="startMode(state.mode)">Jugar de nuevo</button>
+          <button class="btn btn-secondary" type="button" onclick="renderMenu()">Elegir otro modo</button>
+        </div>
+
+        <h3 style="margin: 0 0 10px;">Bitácora de repaso</h3>
+        ${state.history.map(h => `
+          <div class="review-item ${h.isCorrect ? "ok" : "bad"}">
+            <div style="font-weight: 700;">${h.isCorrect ? "✓" : "✕"} ${h.label}</div>
+            <div style="font-size: 0.9rem; color: var(--muted); margin-top: 4px;">${h.explanation}</div>
+            ${!h.isCorrect && h.expectedText ? `<div style="font-size: 0.88rem; margin-top: 4px;"><strong>Respuesta esperada:</strong> ${h.expectedText}</div>` : ""}
+          </div>
+        `).join("")}
+      `;
+    }
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      updateHud();
+      if (state.soundOn) playTone("click");
+    });
+
+    document.getElementById("btn-home").addEventListener("click", () => {
+      renderMenu();
+    });
+
+    renderMenu();
+  </script>
+</body>
+</html>
