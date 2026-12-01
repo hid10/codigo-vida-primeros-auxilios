@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Código Vida: Emergencia en Acción — Juego de Primeros Auxilios</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Estilos personalizados complementarios para animaciones médicas y transiciones */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+
+    @keyframes ecg-dash {
+      to { stroke-dashoffset: -240; }
+    }
+
+    @keyframes shake-soft {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pulse-ring {
+      animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    .ecg-line {
+      stroke-dasharray: 120 120;
+      animation: ecg-dash 2.6s linear infinite;
+    }
+
+    .animate-shake {
+      animation: shake-soft 0.42s ease-in-out;
+    }
+
+    .animate-pop {
+      animation: pop-in 0.28s ease-out forwards;
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .option-btn {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-slate-100 selection:bg-rose-500 selection:text-white">
+
+  <!-- Barra Superior Persistente -->
+  <header class="w-full border-b border-slate-800/90 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button id="btn-home-logo" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-rose-600 text-white shadow-lg shadow-rose-600/30">
+          <span class="absolute inset-0 rounded-xl bg-rose-500 animate-pulse-ring"></span>
+          <!-- Cruz médica SVG -->
+          <svg class="w-6 h-6 relative z-10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M10 3a1 1 0 0 0-1 1v5H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h5v5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-5h5a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-5V4a1 1 0 0 0-1-1h-4z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white block leading-none group-hover:text-rose-300 transition-colors">
+            CÓDIGO VIDA
+          </span>
+          <span class="text-xs font-medium text-slate-400">Emergencia en Acción • Primeros Auxilios</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Récord guardado -->
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 text-xs font-semibold text-amber-300">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+          </svg>
+          <span>Récord: <strong id="header-best-score">0</strong> pts</span>
+        </div>
+
+        <!-- Botón Guía Rápida PAS -->
+        <button id="btn-open-pas" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-1.5" title="Protocolo PAS de referencia">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+          </svg>
+          <span>Guía PAS</span>
+        </button>
+
+        <!-- Botón de Audio Sintetizado -->
+        <button id="btn-toggle-audio" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" aria-label="Activar o silenciar sonido" title="Sonido activado">
+          <svg id="icon-sound-on" class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-5 h-5 text-slate-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+
+    <!-- ==================== VISTA 1: PANTALLA DE INICIO ==================== -->
+    <section id="screen-home" class="animate-pop space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+        <!-- Decoración ECG de fondo -->
+        <svg class="w-full h-16 text-rose-500/20 mb-2" viewBox="0 0 600 60" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <path class="ecg-line" d="M0 30 H120 L140 30 L155 10 L175 52 L195 5 L212 42 L225 30 H360 L380 30 L395 10 L415 52 L435 5 L452 42 L465 30 H600" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold uppercase tracking-wider mb-4">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            Entrenamiento Interactivo • Protocolos Internacionales
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+            Cada segundo cuenta. <span class="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-amber-300 to-emerald-400">¿Sabrías cómo actuar?</span>
+          </h1>
+          <p class="mt-4 text-slate-300 text-base sm:text-lg leading-relaxed">
+            Ponte en la piel de un primer interviniente. Evalúa la escena bajo presión, toma decisiones críticas basadas en el protocolo <strong>PAS (Proteger, Avisar, Socorrer)</strong> y salva vidas antes de que se agote el tiempo.
+          </p>
+        </div>
+
+        <!-- Tarjetas de Selección de Modo -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
+          <!-- Modo 1: Simulador de Emergencias -->
+          <div class="rounded-2xl bg-slate-900/90 border-2 border-rose-500/40 hover:border-rose-400 p-6 flex flex-col justify-between transition shadow-lg">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-3 py-1 rounded-lg bg-rose-600/20 text-rose-300 text-xs font-bold uppercase tracking-wide">
+                  Simulación Clínica
+                </span>
+                <span class="text-xs font-semibold text-slate-400">8 Casos • 25s / caso</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white">Modo Guardia</h2>
+              <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                Enfrenta 8 escenarios reales (paro cardíaco, atragantamiento, hemorragias, quemaduras, convulsiones y más) con signos vitales, 3 vidas y retroalimentación médica detallada.
+              </p>
+            </div>
+            <button id="btn-start-guardia" type="button" class="mt-6 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-bold text-base shadow-lg shadow-rose-600/30 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>Iniciar Modo Guardia</span>
+            </button>
+          </div>
+
+          <!-- Modo 2: Desafío Relámpago (15 Preguntas) -->
+          <div class="rounded-2xl bg-slate-900/90 border-2 border-sky-500/40 hover:border-sky-400 p-6 flex flex-col justify-between transition shadow-lg">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-wide">
+                  Evaluación Rápida
+                </span>
+                <span class="text-xs font-semibold text-slate-400">15 Retos • 20s / reto</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white">Desafío Relámpago</h2>
+              <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                Supera 15 desafíos dinámicos que combinan <strong>opción múltiple</strong>, <strong>verdadero o falso</strong> y <strong>completar conceptos clave</strong> contra reloj para maximizar tu multiplicador.
+              </p>
+            </div>
+            <button id="btn-start-blitz" type="button" class="mt-6 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white font-bold text-base shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              <span>Iniciar Desafío Relámpago</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Reglas rápidas -->
+        <div class="mt-8 pt-6 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold shrink-0">1</div>
+            <p><strong class="text-white block">Velocidad + Precisión</strong>Mientras más rápido respondas correctamente, mayor bonificación de tiempo obtendrás.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center font-bold shrink-0">2</div>
+            <p><strong class="text-white block">Multiplicador de Racha</strong>Encadena aciertos seguidos para subir tu multiplicador hasta <strong>x2.5</strong>.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center font-bold shrink-0">3</div>
+            <p><strong class="text-white block">Estabilidad del Paciente</strong>En Modo Guardia cuentas con 3 vidas. Si pierdes todas, la guardia termina antes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: PANTALLA DE JUEGO ==================== -->
+    <section id="screen-game" class="hidden space-y-5">
+      <!-- HUD Superior del Juego -->
+      <div class="glass-card rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <!-- Progreso y Modo -->
+          <div class="flex items-center gap-2.5">
+            <span id="hud-mode-badge" class="px-3 py-1 rounded-lg bg-rose-600/20 text-rose-300 text-xs font-extrabold uppercase tracking-wider">
+              MODO GUARDIA
+            </span>
+            <span class="text-sm font-bold text-slate-200">
+              Caso <span id="hud-step-current" class="text-white">1</span> / <span id="hud-step-total">8</span>
+            </span>
+          </div>
+
+          <!-- Vidas (solo Modo Guardia), Racha y Puntos -->
+          <div class="flex items-center gap-3 sm:gap-5">
+            <!-- Vidas -->
+            <div id="hud-lives-container" class="flex items-center gap-1" title="Estabilidad del paciente (Vidas)">
+              <!-- Corazones renderizados dinámicamente -->
+            </div>
+
+            <!-- Racha -->
+            <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs sm:text-sm font-bold">
+              <span>🔥</span>
+              <span id="hud-streak">0</span>
+              <span id="hud-multiplier" class="text-amber-200/80 text-xs">(x1.0)</span>
+            </div>
+
+            <!-- Puntuación -->
+            <div class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sm sm:text-base font-extrabold text-emerald-400">
+              <span id="hud-score">0</span> <span class="text-xs font-semibold text-slate-400">pts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Tiempo -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold">
+            <span class="text-slate-400">Tiempo de respuesta</span>
+            <span id="hud-timer-text" class="text-emerald-400 font-bold">25s</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hud-timer-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-100 ease-linear" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Principal del Escenario / Pregunta -->
+      <div id="game-card" class="glass-card rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+        <!-- Encabezado de Escenario (Visible en Modo Guardia y adaptado en Relámpago) -->
+        <div id="scenario-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+          <div class="flex items-center gap-4">
+            <!-- Ilustración SVG dinámica del caso -->
+            <div id="scenario-illustration" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center shrink-0 shadow-inner">
+              <!-- SVG inyectado por JS -->
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span id="scenario-urgency" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  URGENCIA ALTA
+                </span>
+                <span id="scenario-location" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  📍 Vía Pública
+                </span>
+              </div>
+              <h2 id="scenario-title" class="text-lg sm:text-xl font-extrabold text-white">
+                Título del escenario
+              </h2>
+            </div>
+          </div>
+
+          <!-- Monitor de Signos Vitales -->
+          <div id="vitals-box" class="grid grid-cols-3 sm:grid-cols-1 gap-2 bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-xs shrink-0 sm:min-w-[190px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">Conciencia:</span>
+              <span id="vital-consciousness" class="font-bold text-amber-300">Inconsciente</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">Respiración:</span>
+              <span id="vital-breathing" class="font-bold text-rose-400">Ausente</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">Pulso/Signo:</span>
+              <span id="vital-pulse" class="font-bold text-slate-200">Sin respuesta</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Enunciado de la Situación / Pregunta -->
+        <div>
+          <p id="question-prompt" class="text-base sm:text-xl font-semibold text-slate-100 leading-relaxed">
+            Descripción del caso o pregunta...
+          </p>
+        </div>
+
+        <!-- Contenedor de Opciones (Radio / Botones) -->
+        <div id="options-container" class="space-y-3">
+          <!-- Botones de opciones inyectados por JS -->
+        </div>
+
+        <!-- Contenedor de Entrada de Texto (Para preguntas de completación en Desafío Relámpago) -->
+        <div id="text-input-container" class="hidden space-y-3">
+          <label for="blank-answer-input" class="block text-sm font-medium text-slate-300">
+            Escribe la palabra clave que completa el protocolo:
+          </label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              id="blank-answer-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Escribe tu respuesta aquí..."
+              class="flex-1 px-4 py-3.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-sky-400 focus:outline-none text-white text-base font-semibold placeholder-slate-500"
+            />
+            <button
+              id="btn-submit-blank"
+              type="button"
+              class="px-6 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-base transition shadow-lg shadow-sky-600/25"
+            >
+              Confirmar respuesta
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel de Retroalimentación Médica Inmediata -->
+        <div id="feedback-panel" class="hidden rounded-2xl p-5 border-2 animate-pop space-y-3">
+          <div class="flex items-start gap-3">
+            <div id="feedback-icon" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 font-bold">
+              <!-- Icono acierto/error -->
+            </div>
+            <div class="flex-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="feedback-heading" class="text-base sm:text-lg font-extrabold">
+                  ¡Intervención Correcta!
+                </h3>
+                <span id="feedback-points-earned" class="text-xs sm:text-sm font-extrabold px-2.5 py-1 rounded-lg bg-slate-900/60">
+                  +150 pts
+                </span>
+              </div>
+              <p id="feedback-explanation" class="mt-1.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+                Explicación médica del protocolo...
+              </p>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button id="btn-next-question" type="button" class="px-6 py-3 rounded-xl bg-white text-slate-900 hover:bg-slate-200 font-extrabold text-sm sm:text-base transition flex items-center gap-2 shadow-md">
+              <span id="btn-next-label">Siguiente emergencia</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón discreto para abandonar partida -->
+      <div class="flex justify-between items-center text-xs text-slate-400 px-1">
+        <span>Consejo: Usa teclas <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300">1</kbd>-<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300">4</kbd> para responder rápido.</span>
+        <button id="btn-quit-game" type="button" class="hover:text-rose-400 underline transition">
+          Abandonar partida
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: PANTALLA DE RESULTADOS ==================== -->
+    <section id="screen-results" class="hidden animate-pop space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl space-y-8">
+        <!-- Encabezado y Rango -->
+        <div class="text-center max-w-2xl mx-auto space-y-3">
+          <div id="result-badge-icon" class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xl shadow-emerald-600/30">
+            <svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+          </div>
+          <span id="result-status-tag" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Guardia Completada
+          </span>
+          <h2 id="result-rank-title" class="text-2xl sm:text-4xl font-black text-white">
+            Jefe de Guardia / Héroe de Primeros Auxilios
+          </h2>
+          <p id="result-rank-desc" class="text-sm sm:text-base text-slate-300">
+            Dominas los protocolos vitales con rapidez y precisión ejemplares.
+          </p>
+        </div>
+
+        <!-- Métricas Clave -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 text-center">
+            <span class="text-xs font-semibold text-slate-400 uppercase block">Puntaje Total</span>
+            <strong id="stat-total-score" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1 block">0</strong>
+          </div>
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 text-center">
+            <span class="text-xs font-semibold text-slate-400 uppercase block">Precisión</span>
+            <strong id="stat-accuracy" class="text-2xl sm:text-3xl font-black text-sky-400 mt-1 block">0%</strong>
+          </div>
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 text-center">
+            <span class="text-xs font-semibold text-slate-400 uppercase block">Racha Máxima</span>
+            <strong id="stat-max-streak" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1 block">0</strong>
+          </div>
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 text-center">
+            <span class="text-xs font-semibold text-slate-400 uppercase block">Tiempo Medio</span>
+            <strong id="stat-avg-time" class="text-2xl sm:text-3xl font-black text-rose-400 mt-1 block">0.0s</strong>
+          </div>
+        </div>
+
+        <!-- Desglose de Casos para Repaso -->
+        <div class="space-y-3">
+          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <span>📋 Bitácora de Actuación (Repaso)</span>
+          </h3>
+          <div id="results-breakdown-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- Elementos generados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Botones de Acción Final -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="btn-play-again" type="button" class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold text-base shadow-lg shadow-emerald-600/25 transition">
+            Volver a jugar este modo
+          </button>
+          <button id="btn-back-menu" type="button" class="flex-1 py-3.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-base transition">
+            Cambiar modo de juego
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: GUÍA RÁPIDA PROTOCOLO PAS ==================== -->
+  <div id="modal-pas" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl animate-pop space-y-5 border border-slate-700">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-xl font-black text-white flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+          Protocolo Fundamental: P.A.S.
+        </h3>
+        <button id="btn-close-pas" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Cerrar guía">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-slate-200">
+        <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+          <strong class="text-amber-300 text-base block">1. PROTEGER (Seguridad de la escena)</strong>
+          <p class="mt-1 text-slate-300">Antes de acercarte, verifica riesgos (tráfico, electricidad, fuego, derrumbes). Usa guantes o barreras si hay fluidos. Nunca te conviertas en otra víctima.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30">
+          <strong class="text-rose-300 text-base block">2. AVISAR (Activar emergencias)</strong>
+          <p class="mt-1 text-slate-300">Llama al número local de emergencias (112 / 911 / 107). Indica ubicación exacta, qué ocurrió, número de afectados y estado de conciencia/respiración. Pide un DEA si está inconsciente.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+          <strong class="text-emerald-300 text-base block">3. SOCORRER (Atención primaria)</strong>
+          <p class="mt-1 text-slate-300">Evalúa conciencia y respiración. Inicia RCP si no respira con normalidad, controla hemorragias con presión directa, enfría quemaduras con agua y no muevas ante sospecha de lesión cervical.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-close-pas-footer" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMACIÓN SALIR DE PARTIDA ==================== -->
+  <div id="modal-quit" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop space-y-4 border border-slate-700">
+      <h3 class="text-lg font-extrabold text-white">¿Abandonar la guardia actual?</h3>
+      <p class="text-sm text-slate-300">Se perderá el progreso y el puntaje acumulado en esta sesión.</p>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="btn-cancel-quit" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+          Continuar jugando
+        </button>
+        <button id="btn-confirm-quit" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+          Sí, salir al inicio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MÓDULO 1: SINTETIZADOR DE AUDIO WEB (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+     * ============================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, type, duration, gainVal = 0.14, delay = 0) {
+        if (!enabled) return;
+        try {
+          ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignorar si el navegador bloquea audio antes de interacción
+        }
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) playTone(523.25, 'sine', 0.12, 0.1);
+          return enabled;
+        },
+        isEnabled() {
+          return enabled;
+        },
+        correct() {
+          playTone(523.25, 'triangle', 0.14, 0.15, 0);
+          playTone(659.25, 'triangle', 0.14, 0.15, 0.09);
+          playTone(783.99, 'triangle', 0.24, 0.16, 0.18);
+        },
+        wrong() {
+          playTone(220, 'sawtooth', 0.18, 0.12, 0);
+          playTone(174.61, 'sawtooth', 0.28, 0.12, 0.14);
+        },
+        tickUrgent() {
+          playTone(880, 'sine', 0.06, 0.06, 0);
+        },
+        victory() {
+          playTone(523.25, 'triangle', 0.15, 0.15, 0);
+          playTone(659.25, 'triangle', 0.15, 0.15, 0.11);
+          playTone(783.99, 'triangle', 0.15, 0.15, 0.22);
+          playTone(1046.5, 'triangle', 0.38, 0.18, 0.33);
+        }
+      };
+    })();
+
+    /**
+     * ============================================================================
+     * MÓDULO 2: ILUSTRACIONES SVG LIMPIAS PARA ESCENARIOS CLÍNICOS
+     * ============================================================================
+     */
+    const ScenarioIcons = {
+      rcp: `<svg class="w-11 h-11 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        <path d="M4 12h4l2-3 3 6 2-3h5" stroke="#ffffff" stroke-width="1.8"/>
+      </svg>`,
+      bleeding: `<svg class="w-11 h-11 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="rgba(239,68,68,0.2)"/>
+        <path d="M8 14h8M12 10v8" stroke="#ffffff" stroke-width="2"/>
+      </svg>`,
+      burn: `<svg class="w-11 h-11 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="rgba(245,158,11,0.2)"/>
+      </svg>`,
+      choking: `<svg class="w-11 h-11 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="7" r="4"/>
+        <path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>
+        <path d="M12 11v4M10 13h4" stroke="#f43f5e" stroke-width="2.2"/>
+      </svg>`,
+      pls: `<svg class="w-11 h-11 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 17h18M6 14l4-3 5 2 3-2"/>
+        <circle cx="6" cy="10" r="2.2" fill="rgba(16,185,129,0.25)"/>
+      </svg>`,
+      seizure: `<svg class="w-11 h-11 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="rgba(168,85,247,0.2)"/>
+      </svg>`,
+      trauma: `<svg class="w-11 h-11 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" fill="rgba(249,115,22,0.2)"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>`,
+      heatstroke: `<svg class="w-11 h-11 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5" fill="rgba(250,204,21,0.25)"/>
+        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+      </svg>`
+    };
+
+    /**
+     * ============================================================================
+     * MÓDULO 3: BANCO DE DATOS EDUCATIVO (8 ESCENARIOS + 15 PREGUNTAS RELÁMPAGO)
+     * ============================================================================
+     */
+    const GUARDIA_SCENARIOS = [
+      {
+        id: 'G1',
+        title: 'Colapso súbito en el gimnasio',
+        urgency: 'CRÍTICA • CÓDIGO AZUL',
+        urgencyClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        location: '📍 Gimnasio Municipal',
+        icon: ScenarioIcons.rcp,
+        vitals: { consciousness: 'No responde', breathing: 'Ausente / Boqueo', pulse: 'Paro presunto' },
+        prompt: 'Un hombre de 52 años se desploma en la cinta de correr. Verificas que el entorno es seguro, sacudes sus hombros y hablas fuerte sin obtener respuesta; notas que no respira con normalidad. ¿Cuál es tu acción inmediata?',
+        options: [
+          'Darle agua fría en el rostro y esperar 5 minutos a ver si reacciona',
+          'Pedir que llamen a emergencias y traigan un DEA mientras inicias compresiones torácicas (RCP)',
+          'Colocarlo sentado contra la pared para facilitarle la entrada de aire',
+          'Buscar un medicamento en su bolso antes de tocarlo'
+        ],
+        correctIndex: 1,
+        explanation: 'Ante una persona inconsciente que no respira con normalidad, se activa de inmediato el sistema de emergencias, se solicita un Desfibrilador Externo Automático (DEA) y se inician compresiones torácicas de calidad (100-120/min) sin demora.'
+      },
+      {
+        id: 'G2',
+        title: 'Corte profundo en taller de carpintería',
+        urgency: 'URGENCIA ALTA',
+        urgencyClass: 'bg-red-500/20 text-red-300 border-red-500/40',
+        location: '📍 Taller / Oficina',
+        icon: ScenarioIcons.bleeding,
+        vitals: { consciousness: 'Consciente (ansioso)', breathing: 'Rápida', pulse: 'Hemorragia activa' },
+        prompt: 'Un compañero sufre un corte profundo en el antebrazo con sangrado rojo abundante y continuo. No hay ningún objeto clavado en la herida. Te colocas guantes descartables. ¿Cómo controlas la hemorragia?',
+        options: [
+          'Aplicar presión directa firme y sostenida sobre la herida con gasas o un paño limpio',
+          'Lavar la herida con alcohol etílico y dejarla destapada para que coagule al aire',
+          'Colocar hielo directamente dentro de la herida abierta',
+          'Retirar cada 10 segundos el paño empapado para revisar si dejó de sangrar'
+        ],
+        correctIndex: 0,
+        explanation: 'La presión directa firme y continua sobre el foco sangrante es la medida primaria más eficaz. Si el apósito se empapa, se coloca otro encima sin retirar el primero para no destruir el coágulo en formación.'
+      },
+      {
+        id: 'G3',
+        title: 'Atragantamiento durante el almuerzo',
+        urgency: 'CRÍTICA • VÍA AÉREA',
+        urgencyClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        location: '📍 Comedor / Restaurante',
+        icon: ScenarioIcons.choking,
+        vitals: { consciousness: 'Consciente (angustiado)', breathing: 'Obstruida (sin sonido)', pulse: 'Manos al cuello' },
+        prompt: 'Una persona se lleva ambas manos al cuello, no puede hablar, no emite sonidos y su tos es inaudible tras comer carne. ¿Qué maniobra debes realizar de inmediato?',
+        options: [
+          'Ofrecerle un vaso grande de agua para que trague el trozo de comida',
+          'Introducir tus dedos a ciegas en su garganta para intentar pescar el alimento',
+          'Alternar 5 palmadas interescapulares firmes con 5 compresiones abdominales (maniobra de Heimlich)',
+          'Acostarlo boca arriba y elevarle las piernas'
+        ],
+        correctIndex: 2,
+        explanation: 'En obstrucción grave de la vía aérea en un adulto consciente (no puede hablar ni toser), se aplican palmadas entre los omóplatos y compresiones abdominales hacia adentro y arriba (Heimlich) hasta desobstruir o hasta que pierda la conciencia (en cuyo caso se inicia RCP).'
+      },
+      {
+        id: 'G4',
+        title: 'Quemadura con agua hirviendo en cocina',
+        urgency: 'URGENCIA MODERADA',
+        urgencyClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        location: '📍 Cocina del Hogar',
+        icon: ScenarioIcons.burn,
+        vitals: { consciousness: 'Consciente (dolor)', breathing: 'Normal', pulse: 'Enrojecimiento local' },
+        prompt: 'Al volcar una olla, una persona sufre una quemadura térmica localizada en el dorso de la mano (piel roja y dolor intenso, sin ropa adherida). ¿Cuál es el manejo correcto?',
+        options: [
+          'Untar manteca, aceite de cocina o pasta dental para calmar el ardor',
+          'Enfriar la zona bajo agua corriente fresca (no helada) durante 10 a 20 minutos',
+          'Aplicar cubos de hielo directamente sobre la piel quemada',
+          'Pinchar cualquier ampolla que comience a formarse para drenar el líquido'
+        ],
+        correctIndex: 1,
+        explanation: 'Enfriar con agua corriente fresca detiene el daño térmico en capas profundas y alivia el dolor. Nunca apliques hielo directo ni remedios caseros (manteca, pasta dental) ni revientes ampollas intactas.'
+      },
+      {
+        id: 'G5',
+        title: 'Desmayo en transporte público',
+        urgency: 'URGENCIA MODERADA',
+        urgencyClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        location: '📍 Estación / Vía Pública',
+        icon: ScenarioIcons.pls,
+        vitals: { consciousness: 'Somnoliento / Inconsciente', breathing: 'Normal y rítmica', pulse: 'Presente (sin trauma)' },
+        prompt: 'Tras un mareo por calor, una pasajera cae al suelo sin golpearse la cabeza. Está inconsciente pero respira con normalidad y tiene pulso. Mientras llega la ambulancia, ¿en qué postura la colocas?',
+        options: [
+          'Posición Lateral de Seguridad (de costado, con la cabeza ligeramente inclinada para drenar fluidos)',
+          'Boca arriba con una almohada alta debajo de la nuca',
+          'Sentada erguida sujetándola por los hombros',
+          'Boca abajo con los brazos pegados al cuerpo'
+        ],
+        correctIndex: 0,
+        explanation: 'La Posición Lateral de Seguridad (PLS) mantiene la vía aérea abierta, evita que la lengua caiga hacia atrás y previene la broncoaspiración en caso de vómito o secreciones en pacientes inconscientes sin sospecha de trauma espinal.'
+      },
+      {
+        id: 'G6',
+        title: 'Crisis convulsiva en aula de clases',
+        urgency: 'URGENCIA ALTA',
+        urgencyClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        location: '📍 Aula / Universidad',
+        icon: ScenarioIcons.seizure,
+        vitals: { consciousness: 'Desconectada', breathing: 'Irregular durante crisis', pulse: 'Movimientos tónico-clónicos' },
+        prompt: 'Un estudiante cae al suelo con movimientos convulsivos generalizados. ¿Cuál es la actuación segura durante la crisis?',
+        options: [
+          'Introducir una billetera o cuchara entre sus dientes para evitar que se muerda la lengua',
+          'Sujetar sus brazos y piernas con fuerza contra el suelo hasta que se detenga',
+          'Retirar objetos cercanos con los que pueda golpearse, proteger su cabeza con algo blando y cronometrar la crisis',
+          'Darle agua inmediatamente mientras convulsiona'
+        ],
+        correctIndex: 2,
+        explanation: 'Durante una convulsión jamás se debe sujetar a la persona ni introducir objetos en su boca (provoca fracturas dentales y asfixia). Se despeja el entorno, se amortigua la cabeza, se mide el tiempo y, al ceder, se coloca en posición lateral de seguridad.'
+      },
+      {
+        id: 'G7',
+        title: 'Caída desde escalera y objeto incrustado',
+        urgency: 'URGENCIA ALTA • TRAUMA',
+        urgencyClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        location: '📍 Patio / Obra',
+        icon: ScenarioIcons.trauma,
+        vitals: { consciousness: 'Consciente (dolor cuello/muslo)', breathing: 'Normal', pulse: 'Varilla clavada en muslo' },
+        prompt: 'Un trabajador cae de una escalera de 2 metros. Refiere dolor en el cuello y tiene una varilla metálica clavada en el muslo. No hay fuego ni derrumbes alrededor. ¿Qué debes hacer?',
+        options: [
+          'Extraer rápidamente la varilla tirando de ella y sentarlo en una silla',
+          'No moverlo innecesariamente (proteger columna cervical), no extraer la varilla, estabilizarla con gasas alrededor y llamar a emergencias',
+          'Arrastrarlo 10 metros para llevarlo a una cama antes de llamar a la ambulancia',
+          'Pedirle que se ponga de pie para comprobar si puede caminar'
+        ],
+        correctIndex: 1,
+        explanation: 'Ante sospecha de trauma espinal (caída de altura con dolor cervical), no se moviliza al herido salvo peligro vital inminente. Tampoco se extraen objetos incrustados profundos porque actúan como tapón y retirarlos puede desencadenar una hemorragia masiva.'
+      },
+      {
+        id: 'G8',
+        title: 'Agotamiento y golpe de calor en parque',
+        urgency: 'URGENCIA ALTA',
+        urgencyClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        location: '📍 Parque al aire libre',
+        icon: ScenarioIcons.heatstroke,
+        vitals: { consciousness: 'Confuso y mareado', breathing: 'Acelerada', pulse: 'Piel muy caliente y roja' },
+        prompt: 'Un corredor en un día de 38 °C presenta piel muy caliente, enrojecida, dolor de cabeza intenso y confusión mental. ¿Cuál es la intervención prioritaria mientras llega asistencia médica?',
+        options: [
+          'Abrigarle con una manta térmica para que sude más',
+          'Trasladarlo a la sombra, aflojar su ropa y enfriar activamente (paños húmedos frescos en cuello, axilas e ingles, abanicar)',
+          'Darle bebidas energéticas con cafeína o alcohol',
+          'Dejarlo corriendo despacio para que baje pulsaciones'
+        ],
+        correctIndex: 1,
+        explanation: 'El golpe de calor es una emergencia médica. Se debe llevar a la persona a un lugar fresco/sombra, retirar exceso de ropa y aplicar enfriamiento activo con agua fresca y ventilación mientras se contacta a emergencias.'
+      }
+    ];
+
+    const BLITZ_QUESTIONS = [
+      // 5 Opción Múltiple
+      {
+        type: 'mc',
+        tag: 'Opción Múltiple',
+        prompt: '1. Ante una persona inconsciente que no respira con normalidad, ¿cuál es la acción prioritaria tras asegurar la escena?',
+        options: [
+          'Darle agua y abanicarla',
+          'Activar el servicio de emergencias e iniciar RCP',
+          'Colocarla sentada inclinada hacia atrás'
+        ],
+        correctIndex: 1,
+        explanation: 'Primero se asegura la escena, se llama a emergencias (pidiendo un DEA) y se inicia RCP inmediatamente.'
+      },
+      {
+        type: 'mc',
+        tag: 'Opción Múltiple',
+        prompt: '2. ¿Cómo se controla inicialmente una hemorragia externa abundante en una extremidad?',
+        options: [
+          'Aplicando presión directa firme con gasa o paño limpio',
+          'Lavando con alcohol y dejando al aire libre',
+          'Colocando hielo directo sobre la herida abierta'
+        ],
+        correctIndex: 0,
+        explanation: 'La presión directa firme y sostenida sobre la herida es la medida inicial fundamental para detener el sangrado.'
+      },
+      {
+        type: 'mc',
+        tag: 'Opción Múltiple',
+        prompt: '3. ¿Qué se debe hacer primero ante una quemadura térmica leve (primer grado o pequeña extensión)?',
+        options: [
+          'Aplicar manteca, aceite o pasta dental',
+          'Enfriar la zona con agua corriente fresca durante varios minutos',
+          'Reventar las ampollas si aparecen'
+        ],
+        correctIndex: 1,
+        explanation: 'El agua corriente fresca detiene la propagación del calor en los tejidos y alivia el dolor sin dañar la piel.'
+      },
+      {
+        type: 'mc',
+        tag: 'Opción Múltiple',
+        prompt: '4. En un adulto consciente con obstrucción grave de la vía aérea (atragantamiento) que no puede toser ni hablar, ¿qué maniobra se aplica?',
+        options: [
+          'Compresiones abdominales (maniobra de Heimlich) y palmadas interescapulares según protocolo',
+          'Introducir los dedos a ciegas en la garganta para sacar el objeto',
+          'Hacerlo beber líquidos rápido'
+        ],
+        correctIndex: 0,
+        explanation: 'Se alternan palmadas interescapulares y compresiones abdominales (Heimlich) para expulsar el cuerpo extraño.'
+      },
+      {
+        type: 'mc',
+        tag: 'Opción Múltiple',
+        prompt: '5. ¿Cuál es la postura recomendada para una persona inconsciente que respira con normalidad y no tiene trauma grave que lo impida?',
+        options: [
+          'Boca arriba con las piernas levantadas',
+          'Posición lateral de seguridad (recuperación)',
+          'Sentada en una silla sin respaldo'
+        ],
+        correctIndex: 1,
+        explanation: 'La posición lateral de seguridad protege la vía aérea frente a caída de la lengua o vómitos.'
+      },
+
+      // 5 Verdadero o Falso
+      {
+        type: 'tf',
+        tag: 'Verdadero o Falso',
+        prompt: '6. Es seguro mover o arrastrar de inmediato a una persona tras una caída de altura si está consciente y no hay peligro inminente.',
+        options: ['Verdadero', 'Falso'],
+        correctIndex: 1,
+        explanation: 'Falso: ante posibles lesiones de columna o fracturas, no se debe mover innecesariamente salvo riesgo vital.'
+      },
+      {
+        type: 'tf',
+        tag: 'Verdadero o Falso',
+        prompt: '7. Durante una crisis convulsiva se debe sujetar con fuerza a la persona y colocar objetos en su boca para que no se muerda la lengua.',
+        options: ['Verdadero', 'Falso'],
+        correctIndex: 1,
+        explanation: 'Falso: nunca se debe sujetar con fuerza ni introducir objetos en la boca; se protege la cabeza y el entorno.'
+      },
+      {
+        type: 'tf',
+        tag: 'Verdadero o Falso',
+        prompt: '8. El uso de guantes descartables ayuda a prevenir el contacto con fluidos corporales y reduce el riesgo de infecciones.',
+        options: ['Verdadero', 'Falso'],
+        correctIndex: 0,
+        explanation: 'Verdadero: los guantes descartables son una medida básica de bioseguridad y autoprotección.'
+      },
+      {
+        type: 'tf',
+        tag: 'Verdadero o Falso',
+        prompt: '9. Si una astilla o cuerpo extraño queda clavado profundamente en una herida, conviene extraerlo tirando rápido para evitar infección.',
+        options: ['Verdadero', 'Falso'],
+        correctIndex: 1,
+        explanation: 'Falso: los objetos incrustados profundos no deben retirarse en el lugar porque pueden provocar hemorragias graves.'
+      },
+      {
+        type: 'tf',
+        tag: 'Verdadero o Falso',
+        prompt: '10. La regla PAS en primeros auxilios significa Proteger, Avisar y Socorrer.',
+        options: ['Verdadero', 'Falso'],
+        correctIndex: 0,
+        explanation: 'Verdadero: PAS establece el orden esencial de actuación: Proteger, Avisar y Socorrer.'
+      },
+
+      // 5 Completación
+      {
+        type: 'blank',
+        tag: 'Completar Concepto',
+        prompt: '11. Las siglas RCP corresponden a Reanimación _______________.',
+        accepted: ['cardiopulmonar'],
+        displayAnswer: 'cardiopulmonar',
+        explanation: 'RCP significa Reanimación Cardiopulmonar.'
+      },
+      {
+        type: 'blank',
+        tag: 'Completar Concepto',
+        prompt: '12. El dispositivo portátil que analiza el ritmo cardíaco y puede administrar una descarga eléctrica en un paro cardíaco se llama _______________.',
+        accepted: ['dea', 'desfibrilador', 'desfibrilador externo automatico'],
+        displayAnswer: 'DEA (Desfibrilador Externo Automático)',
+        explanation: 'El DEA analiza el ritmo cardíaco y guía paso a paso al reanimador.'
+      },
+      {
+        type: 'blank',
+        tag: 'Completar Concepto',
+        prompt: '13. Ante un sangrado nasal leve (epistaxis), la persona debe inclinarse ligeramente hacia _______________ (adelante/atrás) y presionar las alas de la nariz.',
+        accepted: ['adelante'],
+        displayAnswer: 'adelante',
+        explanation: 'Inclinarse hacia adelante evita que la sangre pase hacia la faringe y provoque náuseas o aspiración.'
+      },
+      {
+        type: 'blank',
+        tag: 'Completar Concepto',
+        prompt: '14. Una fractura en la que el hueso se rompe pero la piel permanece intacta se denomina fractura _______________.',
+        accepted: ['cerrada'],
+        displayAnswer: 'cerrada',
+        explanation: 'La fractura cerrada no comunica el foco óseo con el exterior a través de una herida.'
+      },
+      {
+        type: 'blank',
+        tag: 'Completar Concepto',
+        prompt: '15. Para inmovilizar o sostener una extremidad lesionada suelen emplearse vendas o un cabestrillo y, si hay inflamación, compresas _______________ (frías/calientes).',
+        accepted: ['frias', 'frio'],
+        displayAnswer: 'frías',
+        explanation: 'Las compresas frías (envueltas en un paño) ayudan a disminuir la inflamación y el dolor local.'
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * MÓDULO 4: ESTADO Y MOTOR DEL JUEGO
+     * ============================================================================
+     */
+    const GameState = {
+      mode: 'guardia', // 'guardia' | 'blitz'
+      items: [],
+      currentIndex: 0,
+      score: 0,
+      lives: 3,
+      maxLives: 3,
+      streak: 0,
+      maxStreak: 0,
+      correctCount: 0,
+      responseTimes: [],
+      history: [],
+      timerInterval: null,
+      timeLimit: 25,
+      timeRemaining: 25,
+      questionStartTimestamp: 0,
+      answered: false,
+      bestScore: 0
+    };
+
+    // Cargar récord persistente
+    try {
+      const savedBest = localStorage.getItem('codigo_vida_best_score');
+      if (savedBest) GameState.bestScore = parseInt(savedBest, 10) || 0;
+    } catch (e) {
+      GameState.bestScore = 0;
+    }
+
+    // Referencias DOM
+    const screens = {
+      home: document.getElementById('screen-home'),
+      game: document.getElementById('screen-game'),
+      results: document.getElementById('screen-results')
+    };
+
+    const el = {
+      headerBestScore: document.getElementById('header-best-score'),
+      hudModeBadge: document.getElementById('hud-mode-badge'),
+      hudStepCurrent: document.getElementById('hud-step-current'),
+      hudStepTotal: document.getElementById('hud-step-total'),
+      hudLivesContainer: document.getElementById('hud-lives-container'),
+      hudStreak: document.getElementById('hud-streak'),
+      hudMultiplier: document.getElementById('hud-multiplier'),
+      hudScore: document.getElementById('hud-score'),
+      hudTimerText: document.getElementById('hud-timer-text'),
+      hudTimerBar: document.getElementById('hud-timer-bar'),
+      gameCard: document.getElementById('game-card'),
+      scenarioHeader: document.getElementById('scenario-header'),
+      scenarioIllustration: document.getElementById('scenario-illustration'),
+      scenarioUrgency: document.getElementById('scenario-urgency'),
+      scenarioLocation: document.getElementById('scenario-location'),
+      scenarioTitle: document.getElementById('scenario-title'),
+      vitalsBox: document.getElementById('vitals-box'),
+      vitalConsciousness: document.getElementById('vital-consciousness'),
+      vitalBreathing: document.getElementById('vital-breathing'),
+      vitalPulse: document.getElementById('vital-pulse'),
+      questionPrompt: document.getElementById('question-prompt'),
+      optionsContainer: document.getElementById('options-container'),
+      textInputContainer: document.getElementById('text-input-container'),
+      blankAnswerInput: document.getElementById('blank-answer-input'),
+      btnSubmitBlank: document.getElementById('btn-submit-blank'),
+      feedbackPanel: document.getElementById('feedback-panel'),
+      feedbackIcon: document.getElementById('feedback-icon'),
+      feedbackHeading: document.getElementById('feedback-heading'),
+      feedbackPointsEarned: document.getElementById('feedback-points-earned'),
+      feedbackExplanation: document.getElementById('feedback-explanation'),
+      btnNextQuestion: document.getElementById('btn-next-question'),
+      btnNextLabel: document.getElementById('btn-next-label')
+    };
+
+    el.headerBestScore.textContent = GameState.bestScore;
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.add('hidden'));
+      screens[name].classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[.,;:!?()]/g, '');
+    }
+
+    function getMultiplier(streak) {
+      if (streak >= 7) return 2.5;
+      if (streak >= 5) return 2.0;
+      if (streak >= 3) return 1.5;
+      if (streak >= 2) return 1.2;
+      return 1.0;
+    }
+
+    function renderLives() {
+      if (GameState.mode !== 'guardia') {
+        el.hudLivesContainer.classList.add('hidden');
+        return;
+      }
+      el.hudLivesContainer.classList.remove('hidden');
+      let html = '';
+      for (let i = 0; i < GameState.maxLives; i++) {
+        const active = i < GameState.lives;
+        html += `
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 transition-transform duration-300 ${active ? 'text-rose-500 scale-100' : 'text-slate-700 scale-90'}" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        `;
+      }
+      el.hudLivesContainer.innerHTML = html;
+    }
+
+    function updateHUD() {
+      el.hudStepCurrent.textContent = GameState.currentIndex + 1;
+      el.hudStepTotal.textContent = GameState.items.length;
+      el.hudScore.textContent = GameState.score;
+      el.hudStreak.textContent = GameState.streak;
+      const mult = getMultiplier(GameState.streak);
+      el.hudMultiplier.textContent = `(x${mult.toFixed(1)})`;
+      renderLives();
+    }
+
+    function startTimer(seconds) {
+      clearInterval(GameState.timerInterval);
+      GameState.timeLimit = seconds;
+      GameState.timeRemaining = seconds;
+      GameState.questionStartTimestamp = performance.now();
+      let lastWholeSecond = seconds;
+
+      updateTimerUI();
+
+      GameState.timerInterval = setInterval(() => {
+        if (GameState.answered) {
+          clearInterval(GameState.timerInterval);
+          return;
+        }
+        GameState.timeRemaining -= 0.1;
+        if (GameState.timeRemaining <= 0) {
+          GameState.timeRemaining = 0;
+          updateTimerUI();
+          clearInterval(GameState.timerInterval);
+          handleTimeout();
+          return;
+        }
+        const currentWhole = Math.ceil(GameState.timeRemaining);
+        if (currentWhole <= 5 && currentWhole !== lastWholeSecond) {
+          SoundFX.tickUrgent();
+        }
+        lastWholeSecond = currentWhole;
+        updateTimerUI();
+      }, 100);
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (GameState.timeRemaining / GameState.timeLimit) * 100);
+      el.hudTimerBar.style.width = `${pct}%`;
+      el.hudTimerText.textContent = `${Math.ceil(GameState.timeRemaining)}s`;
+
+      el.hudTimerBar.classList.remove('bg-emerald-500', 'bg-amber-400', 'bg-rose-500');
+      el.hudTimerText.classList.remove('text-emerald-400', 'text-amber-300', 'text-rose-400');
+
+      if (pct > 50) {
+        el.hudTimerBar.classList.add('bg-emerald-500');
+        el.hudTimerText.classList.add('text-emerald-400');
+      } else if (pct > 25) {
+        el.hudTimerBar.classList.add('bg-amber-400');
+        el.hudTimerText.classList.add('text-amber-300');
+      } else {
+        el.hudTimerBar.classList.add('bg-rose-500');
+        el.hudTimerText.classList.add('text-rose-400');
+      }
+    }
+
+    function startGame(mode) {
+      clearInterval(GameState.timerInterval);
+      GameState.mode = mode;
+      GameState.currentIndex = 0;
+      GameState.score = 0;
+      GameState.lives = 3;
+      GameState.streak = 0;
+      GameState.maxStreak = 0;
+      GameState.correctCount = 0;
+      GameState.responseTimes = [];
+      GameState.history = [];
+      GameState.answered = false;
+
+      if (mode === 'guardia') {
+        GameState.items = [...GUARDIA_SCENARIOS];
+        el.hudModeBadge.textContent = 'MODO GUARDIA';
+        el.hudModeBadge.className = 'px-3 py-1 rounded-lg bg-rose-600/20 text-rose-300 text-xs font-extrabold uppercase tracking-wider';
+      } else {
+        GameState.items = [...BLITZ_QUESTIONS];
+        el.hudModeBadge.textContent = 'DESAFÍO RELÁMPAGO';
+        el.hudModeBadge.className = 'px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-extrabold uppercase tracking-wider';
+      }
+
+      showScreen('game');
+      renderCurrentItem();
+    }
+
+    function renderCurrentItem() {
+      GameState.answered = false;
+      el.feedbackPanel.classList.add('hidden');
+      el.gameCard.classList.remove('animate-shake');
+      updateHUD();
+
+      const item = GameState.items[GameState.currentIndex];
+
+      if (GameState.mode === 'guardia') {
+        // Configurar vista de escenario clínico
+        el.scenarioIllustration.classList.remove('hidden');
+        el.vitalsBox.classList.remove('hidden');
+        el.scenarioIllustration.innerHTML = item.icon;
+        el.scenarioUrgency.textContent = item.urgency;
+        el.scenarioUrgency.className = `px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wide border ${item.urgencyClass}`;
+        el.scenarioLocation.textContent = item.location;
+        el.scenarioTitle.textContent = item.title;
+        el.vitalConsciousness.textContent = item.vitals.consciousness;
+        el.vitalBreathing.textContent = item.vitals.breathing;
+        el.vitalPulse.textContent = item.vitals.pulse;
+      } else {
+        // Configurar vista Desafío Relámpago
+        el.scenarioIllustration.classList.add('hidden');
+        el.vitalsBox.classList.add('hidden');
+        el.scenarioUrgency.textContent = item.tag;
+        el.scenarioUrgency.className = 'px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        el.scenarioLocation.textContent = '⏱️ Contrarreloj';
+        el.scenarioTitle.textContent = `Pregunta ${GameState.currentIndex + 1} de ${GameState.items.length}`;
+      }
+
+      el.questionPrompt.textContent = item.prompt;
+
+      // Renderizar controles de respuesta según tipo
+      if (item.type === 'blank') {
+        el.optionsContainer.classList.add('hidden');
+        el.optionsContainer.innerHTML = '';
+        el.textInputContainer.classList.remove('hidden');
+        el.blankAnswerInput.value = '';
+        el.blankAnswerInput.disabled = false;
+        el.btnSubmitBlank.disabled = false;
+        setTimeout(() => el.blankAnswerInput.focus(), 60);
+      } else {
+        el.textInputContainer.classList.add('hidden');
+        el.optionsContainer.classList.remove('hidden');
+        el.optionsContainer.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D'];
+        item.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.index = idx;
+          btn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700/90 hover:border-slate-500 flex items-center gap-3.5 text-sm sm:text-base font-medium text-slate-100 shadow-sm';
+          btn.innerHTML = `
+            <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center font-extrabold text-xs sm:text-sm text-slate-300 shrink-0">
+              ${letters[idx]}
+            </span>
+            <span class="flex-1">${optText}</span>
+          `;
+          btn.addEventListener('click', () => evaluateOptionAnswer(idx));
+          el.optionsContainer.appendChild(btn);
+        });
+      }
+
+      const duration = GameState.mode === 'guardia' ? 25 : 20;
+      startTimer(duration);
+    }
+
+    function evaluateOptionAnswer(selectedIndex) {
+      if (GameState.answered) return;
+      GameState.answered = true;
+      clearInterval(GameState.timerInterval);
+
+      const elapsed = Math.min(GameState.timeLimit, (performance.now() - GameState.questionStartTimestamp) / 1000);
+      GameState.responseTimes.push(elapsed);
+
+      const item = GameState.items[GameState.currentIndex];
+      const isCorrect = selectedIndex === item.correctIndex;
+
+      // Estilizar botones
+      const buttons = el.optionsContainer.querySelectorAll('button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-slate-800', 'hover:border-slate-500');
+        if (idx === item.correctIndex) {
+          btn.classList.remove('bg-slate-900/90', 'border-slate-700/90');
+          btn.classList.add('bg-emerald-950/80', 'border-emerald-500', 'text-emerald-100');
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.classList.remove('bg-slate-900/90', 'border-slate-700/90');
+          btn.classList.add('bg-rose-950/80', 'border-rose-500', 'text-rose-100');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      finalizeAnswer({
+        isCorrect,
+        userAnswerText: item.options[selectedIndex],
+        correctAnswerText: item.options[item.correctIndex],
+        timedOut: false
+      });
+    }
+
+    function evaluateBlankAnswer() {
+      if (GameState.answered) return;
+      const raw = el.blankAnswerInput.value;
+      if (!raw.trim()) {
+        el.blankAnswerInput.focus();
+        return;
+      }
+
+      GameState.answered = true;
+      clearInterval(GameState.timerInterval);
+
+      const elapsed = Math.min(GameState.timeLimit, (performance.now() - GameState.questionStartTimestamp) / 1000);
+      GameState.responseTimes.push(elapsed);
+
+      el.blankAnswerInput.disabled = true;
+      el.btnSubmitBlank.disabled = true;
+
+      const item = GameState.items[GameState.currentIndex];
+      const normalizedUser = normalizeText(raw);
+      const isCorrect = item.accepted.includes(normalizedUser);
+
+      finalizeAnswer({
+        isCorrect,
+        userAnswerText: raw.trim(),
+        correctAnswerText: item.displayAnswer,
+        timedOut: false
+      });
+    }
+
+    function handleTimeout() {
+      if (GameState.answered) return;
+      GameState.answered = true;
+      GameState.responseTimes.push(GameState.timeLimit);
+
+      const item = GameState.items[GameState.currentIndex];
+      let correctText = '';
+
+      if (item.type === 'blank') {
+        el.blankAnswerInput.disabled = true;
+        el.btnSubmitBlank.disabled = true;
+        correctText = item.displayAnswer;
+      } else {
+        const buttons = el.optionsContainer.querySelectorAll('button');
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === item.correctIndex) {
+            btn.classList.remove('bg-slate-900/90', 'border-slate-700/90');
+            btn.classList.add('bg-emerald-950/80', 'border-emerald-500', 'text-emerald-100');
+          } else {
+            btn.classList.add('opacity-55');
+          }
+        });
+        correctText = item.options[item.correctIndex];
+      }
+
+      finalizeAnswer({
+        isCorrect: false,
+        userAnswerText: 'Tiempo agotado',
+        correctAnswerText: correctText,
+        timedOut: true
+      });
+    }
+
+    function finalizeAnswer({ isCorrect, userAnswerText, correctAnswerText, timedOut }) {
+      const item = GameState.items[GameState.currentIndex];
+      let pointsEarned = 0;
+
+      if (isCorrect) {
+        SoundFX.correct();
+        GameState.correctCount++;
+        GameState.streak++;
+        if (GameState.streak > GameState.maxStreak) {
+          GameState.maxStreak = GameState.streak;
+        }
+        const mult = getMultiplier(GameState.streak);
+        const basePoints = 100;
+        const speedBonus = Math.round((GameState.timeRemaining / GameState.timeLimit) * 50);
+        pointsEarned = Math.round((basePoints + speedBonus) * mult);
+        GameState.score += pointsEarned;
+      } else {
+        SoundFX.wrong();
+        GameState.streak = 0;
+        el.gameCard.classList.add('animate-shake');
+        if (GameState.mode === 'guardia') {
+          GameState.lives = Math.max(0, GameState.lives - 1);
+        }
+      }
+
+      GameState.history.push({
+        title: item.title || item.prompt,
+        isCorrect,
+        userAnswerText,
+        correctAnswerText,
+        explanation: item.explanation
+      });
+
+      updateHUD();
+
+      // Configurar panel de retroalimentación
+      el.feedbackPanel.classList.remove(
+        'hidden',
+        'bg-emerald-950/65', 'border-emerald-500/60',
+        'bg-rose-950/65', 'border-rose-500/60'
+      );
+
+      if (isCorrect) {
+        el.feedbackPanel.classList.add('bg-emerald-950/65', 'border-emerald-500/60');
+        el.feedbackIcon.className = 'w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 mt-0.5 font-black';
+        el.feedbackIcon.textContent = '✓';
+        el.feedbackHeading.className = 'text-base sm:text-lg font-extrabold text-emerald-300';
+        el.feedbackHeading.textContent = '¡Intervención Correcta!';
+        el.feedbackPointsEarned.className = 'text-xs sm:text-sm font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300';
+        el.feedbackPointsEarned.textContent = `+${pointsEarned} pts`;
+        el.feedbackExplanation.textContent = item.explanation;
+      } else {
+        el.feedbackPanel.classList.add('bg-rose-950/65', 'border-rose-500/60');
+        el.feedbackIcon.className = 'w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 mt-0.5 font-black';
+        el.feedbackIcon.textContent = '!';
+        el.feedbackHeading.className = 'text-base sm:text-lg font-extrabold text-rose-300';
+        el.feedbackHeading.textContent = timedOut ? '¡Tiempo agotado!' : 'Actuación Riesgosa / Incorrecta';
+        el.feedbackPointsEarned.className = 'text-xs sm:text-sm font-extrabold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300';
+        el.feedbackPointsEarned.textContent = GameState.mode === 'guardia' ? '-1 Vida' : '0 pts';
+        el.feedbackExplanation.innerHTML = `<strong class="text-white">Protocolo indicado:</strong> ${correctAnswerText}. ${item.explanation}`;
+      }
+
+      const isOutOfLives = GameState.mode === 'guardia' && GameState.lives <= 0;
+      const isLastItem = GameState.currentIndex >= GameState.items.length - 1;
+
+      if (isOutOfLives || isLastItem) {
+        el.btnNextLabel.textContent = 'Ver informe final';
+      } else {
+        el.btnNextLabel.textContent = GameState.mode === 'guardia' ? 'Siguiente emergencia' : 'Siguiente pregunta';
+      }
+    }
+
+    function handleNextStep() {
+      const isOutOfLives = GameState.mode === 'guardia' && GameState.lives <= 0;
+      const isLastItem = GameState.currentIndex >= GameState.items.length - 1;
+
+      if (isOutOfLives || isLastItem) {
+        finishGame(isOutOfLives);
+      } else {
+        GameState.currentIndex++;
+        renderCurrentItem();
+      }
+    }
+
+    function finishGame(endedByLives) {
+      clearInterval(GameState.timerInterval);
+      SoundFX.victory();
+
+      // Guardar récord si corresponde
+      if (GameState.score > GameState.bestScore) {
+        GameState.bestScore = GameState.score;
+        el.headerBestScore.textContent = GameState.bestScore;
+        try {
+          localStorage.setItem('codigo_vida_best_score', String(GameState.bestScore));
+        } catch (e) {}
+      }
+
+      const answeredTotal = GameState.history.length || 1;
+      const accuracy = Math.round((GameState.correctCount / answeredTotal) * 100);
+      const avgTime = GameState.responseTimes.length
+        ? (GameState.responseTimes.reduce((a, b) => a + b, 0) / GameState.responseTimes.length).toFixed(1)
+        : '0.0';
+
+      document.getElementById('stat-total-score').textContent = GameState.score;
+      document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('stat-max-streak').textContent = GameState.maxStreak;
+      document.getElementById('stat-avg-time').textContent = `${avgTime}s`;
+
+      const statusTag = document.getElementById('result-status-tag');
+      const rankTitle = document.getElementById('result-rank-title');
+      const rankDesc = document.getElementById('result-rank-desc');
+      const badgeIcon = document.getElementById('result-badge-icon');
+
+      if (endedByLives) {
+        statusTag.textContent = 'Guardia Interrumpida • Sin Vidas';
+        statusTag.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        badgeIcon.className = 'w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-rose-600 to-orange-600 flex items-center justify-center text-white shadow-xl shadow-rose-600/30';
+      } else {
+        statusTag.textContent = 'Sesión Completada';
+        statusTag.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        badgeIcon.className = 'w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xl shadow-emerald-600/30';
+      }
+
+      if (accuracy >= 85 && !endedByLives) {
+        rankTitle.textContent = 'Jefe de Guardia • Héroe de Primeros Auxilios';
+        rankDesc.textContent = 'Excelente criterio clínico, calma bajo presión y dominio sólido de los protocolos vitales.';
+      } else if (accuracy >= 60) {
+        rankTitle.textContent = 'Técnico en Emergencias';
+        rankDesc.textContent = 'Buen desempeño general. Revisa los casos fallados en la bitácora para perfeccionar cada maniobra.';
+      } else {
+        rankTitle.textContent = 'Socorrista en Entrenamiento';
+        rankDesc.textContent = 'Cada simulación suma experiencia. Repasa el protocolo PAS y vuelve a intentarlo para afianzar tus reflejos.';
+      }
+
+      // Renderizar bitácora de repaso
+      const list = document.getElementById('results-breakdown-list');
+      list.innerHTML = '';
+      GameState.history.forEach((entry, i) => {
+        const div = document.createElement('div');
+        div.className = `p-3.5 rounded-2xl border ${entry.isCorrect ? 'bg-emerald-950/35 border-emerald-500/30' : 'bg-rose-950/35 border-rose-500/30'}`;
+        div.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-xs sm:text-sm font-bold text-white">${i + 1}. ${entry.title}</p>
+            <span class="px-2 py-0.5 rounded text-[11px] font-extrabold shrink-0 ${entry.isCorrect ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${entry.isCorrect ? 'ACIERTO' : 'REPASAR'}
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">
+            Tu respuesta: <strong class="${entry.isCorrect ? 'text-emerald-300' : 'text-rose-300'}">${entry.userAnswerText}</strong>
+            ${!entry.isCorrect ? ` • Correcta: <strong class="text-emerald-300">${entry.correctAnswerText}</strong>` : ''}
+          </p>
+        `;
+        list.appendChild(div);
+      });
+
+      showScreen('results');
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 5: EVENTOS DE INTERFAZ, MODALES Y ATAJOS DE TECLADO
+     * ============================================================================
+     */
+    document.getElementById('btn-start-guardia').addEventListener('click', () => startGame('guardia'));
+    document.getElementById('btn-start-blitz').addEventListener('click', () => startGame('blitz'));
+    document.getElementById('btn-next-question').addEventListener('click', handleNextStep);
+    document.getElementById('btn-submit-blank').addEventListener('click', evaluateBlankAnswer);
+
+    el.blankAnswerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        evaluateBlankAnswer();
+      }
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => startGame(GameState.mode));
+    document.getElementById('btn-back-menu').addEventListener('click', () => showScreen('home'));
+
+    // Logo superior: volver al inicio (con confirmación si hay partida en curso)
+    document.getElementById('btn-home-logo').addEventListener('click', () => {
+      if (!screens.game.classList.contains('hidden')) {
+        openModal('modal-quit');
+      } else {
+        showScreen('home');
+      }
+    });
+
+    // Control de sonido
+    document.getElementById('btn-toggle-audio').addEventListener('click', () => {
+      const isOn = SoundFX.toggle();
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !isOn);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', isOn);
+    });
+
+    // Gestión de Modales
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-pas').addEventListener('click', () => openModal('modal-pas'));
+    document.getElementById('btn-close-pas').addEventListener('click', () => closeModal('modal-pas'));
+    document.getElementById('btn-close-pas-footer').addEventListener('click', () => closeModal('modal-pas'));
+
+    document.getElementById('btn-quit-game').addEventListener('click', () => openModal('modal-quit'));
+    document.getElementById('btn-cancel-quit').addEventListener('click', () => closeModal('modal-quit'));
+    document.getElementById('btn-confirm-quit').addEventListener('click', () => {
+      clearInterval(GameState.timerInterval);
+      closeModal('modal-quit');
+      showScreen('home');
+    });
+
+    // Atajos de teclado (1-4 para opciones, Enter/Espacio para avanzar)
+    document.addEventListener('keydown', (e) => {
+      if (screens.game.classList.contains('hidden')) return;
+      if (!document.getElementById('modal-pas').classList.contains('hidden')) return;
+      if (!document.getElementById('modal-quit').classList.contains('hidden')) return;
+
+      const item = GameState.items[GameState.currentIndex];
+      if (!GameState.answered && item && item.type !== 'blank') {
+        const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3 };
+        if (e.key in keyMap && keyMap[e.key] < item.options.length) {
+          e.preventDefault();
+          evaluateOptionAnswer(keyMap[e.key]);
+        }
+      } else if (GameState.answered && (e.key === 'Enter' || e.key === ' ')) {
+        if (document.activeElement !== el.blankAnswerInput) {
+          e.preventDefault();
+          handleNextStep();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
